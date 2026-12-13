@@ -1,4 +1,4 @@
-import { createSignal, createEffect } from "solid-js";
+import { ref, watchEffect } from "vue";
 
 const themes = ["pink", "blue", "green", "purple"];
 const STORAGE_THEME = "math-theme";
@@ -17,18 +17,18 @@ export function useTheme() {
   const savedTheme = localStorage.getItem(STORAGE_THEME);
   const prefersDark = window.matchMedia("(prefers-color-scheme:dark)").matches;
   const saved = localStorage.getItem(STORAGE_DARK);
-  const [currentTheme, setCurrentTheme] = createSignal(
+  const currentTheme = ref(
     savedTheme && themes.includes(savedTheme)
       ? savedTheme
       : themes[Math.floor(Math.random() * themes.length)]
   );
-  const [isDark, setIsDark] = createSignal(
+  const isDark = ref(
     saved !== null ? saved === "true" : prefersDark
   );
 
-  createEffect(() => { applyDark(isDark(), currentTheme()); });
+  watchEffect(() => { applyDark(isDark.value, currentTheme.value); });
 
-  const toggleTheme = () => setIsDark(!isDark());
+  const toggleTheme = () => { isDark.value = !isDark.value; };
 
-  return { currentTheme, setCurrentTheme, isDark, setIsDark, toggleTheme };
+  return { currentTheme, isDark, toggleTheme };
 }

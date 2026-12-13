@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * 回车流（提交 → 再回车切题）与「重置历史记录」的组件级冒烟测试。
  *
@@ -6,8 +5,8 @@
  * 只靠肉眼/构建都发现不了「第二下回车没反应」这种回归。
  */
 import { describe, it, expect, afterEach } from "vitest";
-import { render } from "solid-js/web";
-import App from "./App.jsx";
+import { mount } from "@vue/test-utils";
+import App from "./App.vue";
 
 /* jsdom 没有 matchMedia：useTheme 用它读系统深色偏好 */
 if (typeof window.matchMedia !== "function") {
@@ -26,7 +25,7 @@ if (typeof window.matchMedia !== "function") {
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 
 /** 轮询到条件成立（懒加载的面板是动态 import，写死 sleep 容易在慢机器上抖） */
-async function waitFor(fn, timeout = 3000) {
+async function waitFor(fn, timeout = 5000) {
   const t0 = Date.now();
   for (;;) {
     let v = null;
@@ -44,19 +43,18 @@ const btnByText = (s) =>
   [...document.querySelectorAll("button")].find((b) => b.textContent.includes(s));
 
 const mounted = [];
-function mount() {
-  const el = document.createElement("div");
-  document.body.appendChild(el);
-  const dispose = render(() => <App />, el);
-  mounted.push({ el, dispose });
-  return el;
+function mountApp() {
+  // attachTo：回车监听在 document 上，组件必须真的在 document 里才收得到冒泡
+  const wrapper = mount(App, { attachTo: document.body });
+  mounted.push({ wrapper, container: wrapper.element.parentElement });
+  return wrapper;
 }
 
 afterEach(() => {
   while (mounted.length) {
-    const { el, dispose } = mounted.pop();
-    dispose();
-    el.remove();
+    const { wrapper, container } = mounted.pop();
+    try { wrapper.unmount(); } catch { /* 卸载失败也要清场 */ }
+    if (container && container.parentNode) container.parentNode.removeChild(container);
   }
   localStorage.clear();
 });
@@ -64,7 +62,7 @@ afterEach(() => {
 describe("回车流", () => {
   it("第一下回车提交，答完后再回车切到下一题", async () => {
     localStorage.setItem("math-lang", "zh"); // jsdom 的 navigator 是 en，断言走中文文案
-    mount();
+    mountApp();
 
     const start = await waitFor(() => btnByText("开始练习"));
     start.click();
@@ -90,7 +88,7 @@ describe("回车流", () => {
 describe("主按钮", () => {
   it("提交与下一题是同一个按钮：作答后原地切换动作与文案", async () => {
     localStorage.setItem("math-lang", "zh");
-    mount();
+    mountApp();
 
     const start = await waitFor(() => btnByText("开始练习"));
     start.click();
@@ -124,7 +122,7 @@ describe("主按钮", () => {
 
   it("答满后同一个按钮变成「查看结果」，点它进结果页", async () => {
     localStorage.setItem("math-lang", "zh");
-    mount();
+    mountApp();
 
     const start = await waitFor(() => btnByText("开始练习"));
     start.click();
@@ -162,7 +160,7 @@ describe("重置历史记录", () => {
         { date: Date.now(), mode: "free", total: 10, correct: 9, accuracy: 0.9, avgTime: 2, maxStreak: 5 },
       ])
     );
-    mount();
+    mountApp();
 
     const title = await waitFor(() =>
       [...document.querySelectorAll(".section-title")].find((s) => s.textContent.includes("练习统计"))
@@ -181,7 +179,7 @@ describe("重置历史记录", () => {
 
   it("没有历史记录时不显示重置按钮", async () => {
     localStorage.setItem("math-lang", "zh");
-    mount();
+    mountApp();
     await waitFor(() => document.querySelector(".hero-title"));
     expect(document.querySelector(".title-action")).toBeNull();
   });

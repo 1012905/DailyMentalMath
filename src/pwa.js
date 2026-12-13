@@ -1,7 +1,7 @@
 /* 口算天天练 (DailyMentalMath) — PWA service-worker registration.
  *
  * Deliberately a separate module (imported from index.html, not from
- * src/index.jsx) so the app entry point stays untouched.
+ * src/main.js) so the app entry point stays untouched.
  *
  * The sw.js URL is relative, so the registration is correct both on
  * https://<user>.github.io/<repo>/ and on a local preview server. Browsers only

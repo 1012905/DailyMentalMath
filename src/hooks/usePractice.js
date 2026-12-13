@@ -1,4 +1,4 @@
-import { createSignal, createEffect, onCleanup } from "solid-js";
+import { ref, onScopeDispose } from "vue";
 import { randInt, formatAnswer, generateQuestion } from "../lib/math.js";
 import { t } from "../lib/i18n.js";
 import { playCorrect, playWrong, playFinish, speakQuestion, stopSpeaking } from "../lib/feedback.js";
@@ -39,13 +39,13 @@ function saveJSON(key, val) {
 }
 
 /* ── 练习历史（dmm-stats-history）的响应式版本号 ──
-   Solid 组件只渲染一次，localStorage 又不是信号，所以直接读它拿不到更新。
-   任何写入/清空历史的地方 bump 一下，所有在渲染里读 loadStatsHistory() 的
+   localStorage 不是响应式的，视图里直接读它拿不到更新。
+   任何写入/清空历史的地方 bump 一下，所有在读 loadStatsHistory() 时建立依赖的
    统计（首页 Hero、学习进度、趋势图、排行榜）就会跟着重算。 */
-const [statsRev, setStatsRev] = createSignal(0);
+const statsRev = ref(0);
 
 function bumpStatsRev() {
-  setStatsRev((v) => v + 1);
+  statsRev.value = statsRev.value + 1;
 }
 
 export function loadErrorBank() {
@@ -53,7 +53,7 @@ export function loadErrorBank() {
 }
 
 export function loadStatsHistory() {
-  statsRev(); // 订阅：历史被清空/追加时让读它的统计组件重算
+  statsRev.value; // 订阅：历史被清空/追加时让读它的统计视图重算
   return loadJSON(STATS_KEY, []);
 }
 
@@ -91,30 +91,30 @@ function getExplanation(q, lang) {
 }
 
 export default function usePractice() {
-  const [mode, setMode] = createSignal("idle"); // idle | free | timed | daily | error-review
-  const [question, setQuestion] = createSignal(null);
-  const [index, setIndex] = createSignal(0);
-  const [total, setTotal] = createSignal(0);
-  const [streak, setStreak] = createSignal(0);
-  const [maxStreak, setMaxStreak] = createSignal(0);
-  const [answered, setAnswered] = createSignal(0);
-  const [correct, setCorrect] = createSignal(0);
-  const [totalTime, setTotalTime] = createSignal(0);
-  const [minTime, setMinTime] = createSignal(Infinity);
-  const [maxTime, setMaxTime] = createSignal(-Infinity);
-  const [feedbackText, setFeedbackText] = createSignal("");
-  const [feedbackType, setFeedbackType] = createSignal(null);
-  const [inputDisabled, setInputDisabled] = createSignal(false);
-  const [submitDisabled, setSubmitDisabled] = createSignal(false);
-  const [nextDisabled, setNextDisabled] = createSignal(true);
-  const [answerValue, setAnswerValue] = createSignal("");
-  const [isFinished, setIsFinished] = createSignal(false);
-  const [timeLeft, setTimeLeft] = createSignal(60);
-  const [history, setHistory] = createSignal([]);
-  const [wrongQuestions, setWrongQuestions] = createSignal([]);
-  const [explanation, setExplanation] = createSignal("");
-  const [streakFireLevel, setStreakFireLevel] = createSignal(0);
-  const [showConfetti, setShowConfetti] = createSignal(false);
+  const mode = ref("idle"); // idle | free | timed | daily | error-review
+  const question = ref(null);
+  const index = ref(0);
+  const total = ref(0);
+  const streak = ref(0);
+  const maxStreak = ref(0);
+  const answered = ref(0);
+  const correct = ref(0);
+  const totalTime = ref(0);
+  const minTime = ref(Infinity);
+  const maxTime = ref(-Infinity);
+  const feedbackText = ref("");
+  const feedbackType = ref(null);
+  const inputDisabled = ref(false);
+  const submitDisabled = ref(false);
+  const nextDisabled = ref(true);
+  const answerValue = ref("");
+  const isFinished = ref(false);
+  const timeLeft = ref(60);
+  const history = ref([]);
+  const wrongQuestions = ref([]);
+  const explanation = ref("");
+  const streakFireLevel = ref(0);
+  const showConfetti = ref(false);
 
   let questionStart = 0;
   let timerId = null;
@@ -143,56 +143,59 @@ export default function usePractice() {
     clearTimer();
     const type = opts.questionType || localStorage.getItem("dmm-type") || "two-digit-addsub";
 
-    setMode(newMode);
-    setIndex(0);
-    setStreak(0);
-    setMaxStreak(0);
-    setAnswered(0);
-    setCorrect(0);
-    setTotalTime(0);
-    setMinTime(Infinity);
-    setMaxTime(-Infinity);
-    setFeedbackText("");
-    setFeedbackType(null);
-    setInputDisabled(false);
-    setSubmitDisabled(false);
-    setNextDisabled(true);
-    setAnswerValue("");
-    setIsFinished(false);
-    setHistory([]);
-    setWrongQuestions([]);
-    setExplanation("");
-    setStreakFireLevel(0);
-    setShowConfetti(false);
+    mode.value = newMode;
+    index.value = 0;
+    streak.value = 0;
+    maxStreak.value = 0;
+    answered.value = 0;
+    correct.value = 0;
+    totalTime.value = 0;
+    minTime.value = Infinity;
+    maxTime.value = -Infinity;
+    feedbackText.value = "";
+    feedbackType.value = null;
+    inputDisabled.value = false;
+    submitDisabled.value = false;
+    nextDisabled.value = true;
+    answerValue.value = "";
+    isFinished.value = false;
+    history.value = [];
+    wrongQuestions.value = [];
+    explanation.value = "";
+    streakFireLevel.value = 0;
+    showConfetti.value = false;
 
     if (newMode === "timed") {
-      setTimeLeft(60);
+      timeLeft.value = 60;
       const count = opts.count || 0;
-      setTotal(count > 0 ? count : 9999);
+      total.value = count > 0 ? count : 9999;
       // start countdown
       timerId = setInterval(() => {
-        setTimeLeft((t) => {
-          if (t <= 1) { clearTimer(); endSession(); return 0; }
-          return t - 1;
-        });
+        if (timeLeft.value <= 1) {
+          timeLeft.value = 0;
+          clearTimer();
+          endSession();
+          return;
+        }
+        timeLeft.value = timeLeft.value - 1;
       }, 1000);
     } else if (newMode === "daily") {
-      setTotal(20);
+      total.value = 20;
     } else if (newMode === "error-review") {
       const bank = loadErrorBank();
       const lastSession = bank.length > 0 ? bank[bank.length - 1] : null;
       const errors = lastSession ? [...lastSession.errors] : [];
-      setWrongQuestions(errors);
-      setTotal(errors.length);
+      wrongQuestions.value = errors;
+      total.value = errors.length;
       if (errors.length === 0) {
         // i18n：原先这里是硬编码英文，中文界面下会漏出英文
-        setFeedbackText(t(getLang(), "noErrors"));
-        setIsFinished(true);
+        feedbackText.value = t(getLang(), "noErrors");
+        isFinished.value = true;
         return;
       }
     } else {
       // free mode
-      setTotal(opts.count || 10);
+      total.value = opts.count || 10;
     }
 
     showNextQuestion(type);
@@ -200,29 +203,29 @@ export default function usePractice() {
 
   // ── show next question ──
   function showNextQuestion(type) {
-    const q = mode() === "error-review"
+    const q = mode.value === "error-review"
       ? pickErrorQuestion()
-      : mode() === "daily"
-        ? generateNext(type, mulberry32(getDailySeed() + index()))
+      : mode.value === "daily"
+        ? generateNext(type, mulberry32(getDailySeed() + index.value))
         : generateNext(type, null);
 
     if (!q) { endSession(); return; }
-    setQuestion(q);
+    question.value = q;
     questionStart = performance.now();
-    setAnswerValue("");
-    setInputDisabled(false);
-    setSubmitDisabled(false);
-    setNextDisabled(true);
-    setFeedbackText("");
-    setFeedbackType(null);
-    setExplanation("");
+    answerValue.value = "";
+    inputDisabled.value = false;
+    submitDisabled.value = false;
+    nextDisabled.value = true;
+    feedbackText.value = "";
+    feedbackType.value = null;
+    explanation.value = "";
     // 语音播报（默认关闭，由 prefs 决定）
     speakQuestion(q, getLang());
   }
 
   // ── pick from error review queue ──
   function pickErrorQuestion() {
-    const remaining = wrongQuestions();
+    const remaining = wrongQuestions.value;
     if (remaining.length === 0) return null;
     const idx = Math.floor(Math.random() * remaining.length);
     const err = remaining[idx];
@@ -232,49 +235,47 @@ export default function usePractice() {
 
   // ── submit answer ──
   function submitAnswer() {
-    const q = question();
+    const q = question.value;
     if (!q) return;
-    const raw = answerValue().trim();
+    const raw = answerValue.value.trim();
     if (raw === "") return;
-    if (inputDisabled()) return;
+    if (inputDisabled.value) return;
 
     const elapsed = (performance.now() - questionStart) / 1000;
     const userAns = parseFloat(raw);
     const isCorrect = !isNaN(userAns) && Math.abs(userAns - q.answer) < 0.001;
 
-    setAnswered((v) => v + 1);
+    answered.value = answered.value + 1;
     if (isCorrect) {
-      setCorrect((v) => v + 1);
-      setStreak((v) => {
-        const newStreak = v + 1;
-        setMaxStreak((mv) => Math.max(mv, newStreak));
-        // fire level: streak / 5, capped at 4
-        setStreakFireLevel(Math.min(Math.floor(newStreak / 5), 4));
-        return newStreak;
-      });
+      correct.value = correct.value + 1;
+      const newStreak = streak.value + 1;
+      maxStreak.value = Math.max(maxStreak.value, newStreak);
+      // fire level: streak / 5, capped at 4
+      streakFireLevel.value = Math.min(Math.floor(newStreak / 5), 4);
+      streak.value = newStreak;
     } else {
-      setStreak(0);
-      setStreakFireLevel(0);
-      if (mode() === "timed") {
-        setTimeLeft((t) => Math.max(0, t - 2));
+      streak.value = 0;
+      streakFireLevel.value = 0;
+      if (mode.value === "timed") {
+        timeLeft.value = Math.max(0, timeLeft.value - 2);
       }
       // Store wrong question for error bank
       const wrongQ = { a: q.a, b: q.b, op: q.op, userAnswer: userAns, correctAnswer: q.answer };
-      setWrongQuestions((prev) => [...prev, wrongQ]);
+      wrongQuestions.value = [...wrongQuestions.value, wrongQ];
 
       // Show explanation
-      setExplanation(getExplanation(q, getLang()));
+      explanation.value = getExplanation(q, getLang());
     }
 
     // 音效（默认关闭）
     if (isCorrect) playCorrect(); else playWrong();
 
-    setTotalTime((v) => v + elapsed);
-    if (elapsed < minTime()) setMinTime(elapsed);
-    if (elapsed > maxTime()) setMaxTime(elapsed);
+    totalTime.value = totalTime.value + elapsed;
+    if (elapsed < minTime.value) minTime.value = elapsed;
+    if (elapsed > maxTime.value) maxTime.value = elapsed;
 
-    setHistory((prev) => [
-      ...prev,
+    history.value = [
+      ...history.value,
       {
         question: q.display || `${q.a} ${q.op} ${q.b}`,
         userAns: isNaN(userAns) ? raw : userAns,
@@ -282,27 +283,26 @@ export default function usePractice() {
         correct: isCorrect,
         elapsed,
       },
-    ]);
+    ];
 
     const answerText = formatAnswer(q.answer);
     const lang = getLang();
-    setFeedbackText(
+    feedbackText.value =
       isCorrect
         ? `${t(lang, "correctFeedback")} (${answerText}, ${t(lang, "timeLabel", elapsed.toFixed(2))})`
-        : `${t(lang, "wrongFeedback")} ${t(lang, "answerLabel", answerText)} (${t(lang, "timeLabel", elapsed.toFixed(2))})`
-    );
-    setFeedbackType(isCorrect ? "correct" : "wrong");
+        : `${t(lang, "wrongFeedback")} ${t(lang, "answerLabel", answerText)} (${t(lang, "timeLabel", elapsed.toFixed(2))})`;
+    feedbackType.value = isCorrect ? "correct" : "wrong";
 
-    setInputDisabled(true);
-    setSubmitDisabled(true);
-    setNextDisabled(false);
-    setIndex((v) => v + 1);
+    inputDisabled.value = true;
+    submitDisabled.value = true;
+    nextDisabled.value = false;
+    index.value = index.value + 1;
   }
 
   // ── next question ──
   function nextQuestion() {
     const type = localStorage.getItem("dmm-type") || "two-digit-addsub";
-    if (index() >= total() && mode() !== "free") {
+    if (index.value >= total.value && mode.value !== "free") {
       endSession();
       return;
     }
@@ -312,27 +312,27 @@ export default function usePractice() {
   // ── end session ──
   function endSession() {
     // 幂等：限时到点时已经结算过一次，之后再点「查看结果」不能重复写一条历史记录
-    if (isFinished()) return;
+    if (isFinished.value) return;
     clearTimer();
-    setInputDisabled(true);
-    setSubmitDisabled(true);
-    setNextDisabled(true);
-    setIsFinished(true);
+    inputDisabled.value = true;
+    submitDisabled.value = true;
+    nextDisabled.value = true;
+    isFinished.value = true;
 
     // 收尾：停语音 + 结算音效
     stopSpeaking();
     playFinish();
 
     // Save stats
-    const acc = answered() > 0 ? correct() / answered() : 0;
+    const acc = answered.value > 0 ? correct.value / answered.value : 0;
     const newStat = {
       date: Date.now(),
-      mode: mode(),
-      total: answered(),
-      correct: correct(),
+      mode: mode.value,
+      total: answered.value,
+      correct: correct.value,
       accuracy: acc,
-      avgTime: answered() > 0 ? totalTime() / answered() : 0,
-      maxStreak: maxStreak(),
+      avgTime: answered.value > 0 ? totalTime.value / answered.value : 0,
+      maxStreak: maxStreak.value,
     };
     const stats = loadStatsHistory();
     stats.push(newStat);
@@ -340,7 +340,7 @@ export default function usePractice() {
     bumpStatsRev(); // 让已挂载的统计视图同步刷新
 
     // Save errors
-    const wrong = wrongQuestions();
+    const wrong = wrongQuestions.value;
     if (wrong.length > 0) {
       const bank = loadErrorBank();
       bank.push({ session: Date.now(), errors: wrong });
@@ -351,13 +351,13 @@ export default function usePractice() {
     checkAchievements(newStat, wrong.length);
 
     // Confetti on high accuracy
-    if (acc > 0.9 && answered() >= 5) {
-      setShowConfetti(true);
-      setTimeout(() => setShowConfetti(false), 2500);
+    if (acc > 0.9 && answered.value >= 5) {
+      showConfetti.value = true;
+      setTimeout(() => { showConfetti.value = false; }, 2500);
     }
 
     // Save daily challenge streak
-    if (mode() === "daily" && acc === 1) {
+    if (mode.value === "daily" && acc === 1) {
       const days = loadStreakDays();
       const today = new Date().toISOString().slice(0, 10);
       if (!days.includes(today)) {
@@ -383,20 +383,20 @@ export default function usePractice() {
     // 全对王: 100% accuracy && >= 10 questions
     if (stat.accuracy === 1 && stat.total >= 10) unlock("perfectionist");
     // 稳如泰山: streak >= 20
-    if (maxStreak() >= 20) unlock("steady");
+    if (maxStreak.value >= 20) unlock("steady");
     // 速度之星 (timed): correct >= 30 in timed mode
-    if (mode() === "timed" && correct() >= 30) unlock("speed-star");
+    if (mode.value === "timed" && correct.value >= 30) unlock("speed-star");
     // 闪电侠: avg time < 3s in timed mode
-    if (mode() === "timed" && stat.avgTime < 3 && correct() >= 5) unlock("lightning");
+    if (mode.value === "timed" && stat.avgTime < 3 && correct.value >= 5) unlock("lightning");
     // 夜猫子: play between 23:00-05:00
     const hour = new Date().getHours();
     if (hour >= 23 || hour < 5) unlock("night-owl");
     // 完美主义: daily challenge all correct
-    if (mode() === "daily" && stat.accuracy === 1 && stat.total === 20) {
+    if (mode.value === "daily" && stat.accuracy === 1 && stat.total === 20) {
       unlock("perfect-daily");
     }
     // 连胜勋章: 7 consecutive daily challenge days
-    if (mode() === "daily") {
+    if (mode.value === "daily") {
       const days = loadStreakDays();
       // Check if last 7 days are in streak
       const today = new Date();
@@ -428,7 +428,7 @@ export default function usePractice() {
   }
 
   // ── cleanup ──
-  onCleanup(() => { clearTimer(); stopSpeaking(); });
+  onScopeDispose(() => { clearTimer(); stopSpeaking(); });
 
   return {
     // state
@@ -457,7 +457,6 @@ export default function usePractice() {
     streakFireLevel,
     showConfetti,
     // methods
-    setAnswerValue,
     startPractice,
     submitAnswer,
     nextQuestion,

@@ -6,7 +6,7 @@
 
 **100 以内加减乘除 · 17 题型 · 4 模式 · 成就系统 · 数据统计**
 
-网页版（Solid.js + Vite）为主：打开即用、可安装成手机/桌面应用、断网也能练；同一份代码也可用 Tauri 2 打包成桌面程序。纯前端，**没有任何后端和账号**，练习记录只存在你自己浏览器的 localStorage 里。
+网页版（Vue 3 + Vite）为主：打开即用、可安装成手机/桌面应用、断网也能练；同一份代码也可用 Tauri 2 打包成桌面程序。纯前端，**没有任何后端和账号**，练习记录只存在你自己浏览器的 localStorage 里。
 
 <p align="center">
   <img src="./public/og-image.png" alt="口算天天练 — 100以内加减乘除 · 17题型 · 4模式" width="720">
@@ -195,8 +195,8 @@ DailyMentalMath/
 │   └── deploy-pages.sh     # 一键校验 / 构建 / 发布
 ├── .github/workflows/deploy-pages.yml
 ├── src/
-│   ├── App.jsx             # 主组件 — 页面切换 / 成就 / 图表
-│   ├── index.jsx           # 入口 — render(<App />, #root)
+│   ├── App.vue             # 主组件 — 页面切换 / 成就 / 图表
+│   ├── main.js             # 入口 — createApp(App).mount("#root")
 │   ├── pwa.js              # Service Worker 注册（生产构建才注册）
 │   ├── style.css           # 全局样式（LightningCSS）
 │   ├── styles/tokens.css   # CSS 自定义属性主题系统
@@ -213,7 +213,7 @@ DailyMentalMath/
 
 | 层 | 技术 |
 |----|------|
-| 前端框架 | [Solid.js](https://www.solidjs.com/) + [Vite 6](https://vitejs.dev/) |
+| 前端框架 | [Vue 3](https://vuejs.org/)（`<script setup>` 单文件组件）+ [Vite 6](https://vitejs.dev/) |
 | 离线 / 安装 | 手写 Service Worker + Web App Manifest（无 Workbox） |
 | 字体 | 自托管 Inter / Noto Sans SC 可变字体子集 |
 | 样式 | LightningCSS + CSS 自定义属性主题系统 |

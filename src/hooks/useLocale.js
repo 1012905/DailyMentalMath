@@ -1,16 +1,16 @@
-import { createSignal, createEffect } from "solid-js";
+import { ref, watchEffect } from "vue";
 import { getSystemLang } from "../lib/i18n.js";
 
 export function useLocale(storageKey = "math-lang") {
   const savedLang = localStorage.getItem(storageKey);
-  const [lang, setLang] = createSignal(savedLang || getSystemLang());
+  const lang = ref(savedLang || getSystemLang());
 
-  createEffect(() => {
-    document.documentElement.lang = lang() === "en" ? "en" : "zh-CN";
-    localStorage.setItem(storageKey, lang());
+  watchEffect(() => {
+    document.documentElement.lang = lang.value === "en" ? "en" : "zh-CN";
+    localStorage.setItem(storageKey, lang.value);
   });
 
-  const toggleLang = () => setLang(lang() === "zh" ? "en" : "zh");
+  const toggleLang = () => { lang.value = lang.value === "zh" ? "en" : "zh"; };
 
-  return { lang, setLang, toggleLang };
+  return { lang, toggleLang };
 }

@@ -132,7 +132,7 @@ FACE_TMPL = """@font-face {{
 def collect_charset() -> tuple[set[str], set[str]]:
     """(every char the bundled app can render, non-ASCII chars only)"""
     chars: set[str] = set()
-    for pattern in ("*.js", "*.jsx", "*.css", "*.html"):
+    for pattern in ("*.js", "*.vue", "*.css", "*.html"):
         targets = list(SRC_DIR.rglob(pattern))
         if pattern == "*.html":
             targets.append(INDEX_HTML)
