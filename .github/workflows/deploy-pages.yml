@@ -6,6 +6,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
 
 # GITHUB_TOKEN scopes: read the repo, publish to Pages, mint the OIDC token
@@ -43,6 +45,14 @@ jobs:
 
       - name: Build static site
         run: npm run build
+
+      # Every deploy injects a unique SW version so clients drop stale caches
+      # even when GitHub Pages serves a cached index.html (max-age=600).
+      - name: Inject Service Worker build version
+        run: |
+          BUILD_ID="${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+          sed -i "s/const VERSION = \"v[^\"]*\"/const VERSION = \"dmm-${BUILD_ID}\"/" dist/sw.js
+          grep 'const VERSION' dist/sw.js
 
       - name: Guard — no external CDN in the bundle
         run: |

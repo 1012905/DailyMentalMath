@@ -12,10 +12,9 @@
  *               repeat loads; the next visit picks up new bytes)
  *   other       straight to the network, no caching
  *
- * Release note: bump VERSION when the app changes. Navigations are network-first
- * so an online visit always picks up the new build and refreshes the cached
- * shell by itself — VERSION is what forces every client to drop the old caches
- * immediately, which matters for offline launches.
+ * Release note: CI / scripts/deploy-pages.sh injects a unique VERSION into
+ * dist/sw.js on every deploy, so clients drop old caches automatically.
+ * Navigations are network-first, so online visits always pick up the new build.
  */
 
 const VERSION = "v1";

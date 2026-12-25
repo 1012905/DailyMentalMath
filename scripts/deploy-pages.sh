@@ -91,7 +91,10 @@ fi
 step "3/5 生产构建 -> $OUT_DIR"
 npm run build -- --outDir "$OUT_DIR" --emptyOutDir
 [ -f "$OUT_DIR/index.html" ] || die "build produced no $OUT_DIR/index.html"
-ok "built $(du -h "$OUT_DIR/index.html" | cut -f1) index.html"
+BUILD_ID="$(git rev-parse --short HEAD)-$(date +%Y%m%d%H%M%S)"
+sed -i.bak "s/const VERSION = \"v[^\"]*\"/const VERSION = \"dmm-${BUILD_ID}\"/" "$OUT_DIR/sw.js"
+rm -f "$OUT_DIR/sw.js.bak"
+ok "built $(du -h "$OUT_DIR/index.html" | cut -f1) index.html (SW dmm-${BUILD_ID})"
 
 step "4/5 产物校验"
 for f in manifest.webmanifest sw.js favicon.svg icon-192.png icon-512.png \
